@@ -1,3 +1,30 @@
+# Note PDF fork of Typst v0.15.1
+
+This branch adds an opt-out for the full compiler and PDF exporter. It is
+based on upstream `v0.15.1` (`9dfd3a08500b7896045f907433cf7b4b02434fad`).
+The upstream CLI and the default `typst` and `typst-pdf` features keep the
+full implementation. The upstream license and third-party notices apply.
+
+For Note, depend on **the same revision** of `typst`, `typst-pdf` and
+`typst-kit` with `default-features = false`, enabling only `scan-fonts`
+on `typst-kit`. Avoid any other dependency enabling `full`: Cargo combines
+features across the graph.
+
+The reduced build targets paged documents. It omits HTML and whole-document
+SVG export, citation processing, WebAssembly plugins, embedding pages of other
+PDFs and hyphenation patterns other than English. Unicode text shaping, font
+fallback, SVG **input**, native math layout and PDF generation are retained.
+Note uses a trusted template and passes Markdown content as data.
+
+Check both configurations with:
+
+```sh
+cargo check --locked -p typst -p typst-pdf -p typst-kit --no-default-features --features typst-kit/scan-fonts
+cargo check --locked -p typst -p typst-pdf
+```
+
+---
+
 <h1 align="center">
   <img alt="Typst" src="https://user-images.githubusercontent.com/17899797/226108480-722b770e-6313-40d7-84f2-26bebb55a281.png">
 </h1>

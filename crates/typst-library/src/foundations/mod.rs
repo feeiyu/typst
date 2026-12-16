@@ -1,3 +1,4 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 //! Foundational types and functions.
 
 pub mod calc;
@@ -25,6 +26,7 @@ mod label;
 mod module;
 mod none;
 mod path;
+#[cfg(feature = "full")]
 #[path = "plugin.rs"]
 mod plugin_;
 mod scope;
@@ -57,6 +59,7 @@ pub use self::label::*;
 pub use self::module::*;
 pub use self::none::*;
 pub use self::path::*;
+#[cfg(feature = "full")]
 pub use self::plugin_::*;
 pub use self::repr::Repr;
 pub use self::scope::*;
@@ -115,6 +118,7 @@ pub(super) fn define(global: &mut Scope, inputs: Dict) {
     global.define_func::<panic>();
     global.define_func::<assert>();
     global.define_func::<eval>();
+    #[cfg(feature = "full")]
     global.define_func::<plugin>();
     global.define_func::<target>();
     global.define("calc", calc::module());

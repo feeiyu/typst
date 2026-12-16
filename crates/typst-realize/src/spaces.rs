@@ -1,5 +1,7 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 //! The space collapsing infrastructure for realization.
 
+#[cfg(feature = "full")]
 use typst_html::HtmlElem;
 use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::TagElem;
@@ -84,17 +86,19 @@ pub(crate) fn collapse_state(content: &Content, styles: StyleChain) -> SpaceStat
         } else {
             SpaceState::Invisible
         }
-    } else if content.is::<LinebreakElem>()
-        // We want to collapse spaces that would otherwise be protected and show
-        // up as spans with `white-space: pre-wrap`.
-        || content.to_packed::<HtmlElem>().is_some_and(|elem| {
-            typst_html::tag::is_whitespace_collapsing(elem.tag)
-        })
-    {
+    } else if content.is::<LinebreakElem>() {
         SpaceState::Destructive
     } else if content.is::<SpaceElem>() {
         SpaceState::Space
     } else {
+        // Collapse spaces that would otherwise show up in pre-wrapped spans.
+        #[cfg(feature = "full")]
+        if content
+            .to_packed::<HtmlElem>()
+            .is_some_and(|elem| typst_html::tag::is_whitespace_collapsing(elem.tag))
+        {
+            return SpaceState::Destructive;
+        }
         SpaceState::Supportive
     }
 }

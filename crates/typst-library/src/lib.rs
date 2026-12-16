@@ -1,3 +1,4 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 //! Typst's standard library.
 //!
 //! This crate also contains all of the compiler's central type definitions as
@@ -345,7 +346,7 @@ fn global(
 
     global.define("math", math);
     global.define("pdf", self::pdf::module(features));
-    if features.is_enabled(Feature::Html) {
+    if cfg!(feature = "full") && features.is_enabled(Feature::Html) {
         global.define("html", (routines.html_module)());
     }
 
@@ -392,4 +393,17 @@ fn prelude(global: &mut Scope) {
     global.define("top", Alignment::TOP);
     global.define("horizon", Alignment::HORIZON);
     global.define("bottom", Alignment::BOTTOM);
+}
+
+#[test]
+fn paged_profile_registers_only_enabled_functions() {
+    let mut scope = Scope::deduplicating();
+    foundations::define(&mut scope, Dict::new());
+    model::define(&mut scope, &Features::none());
+    for name in ["table", "heading", "link", "footnote"] {
+        assert!(scope.get(name).is_some(), "{name}");
+    }
+    for name in ["plugin", "bibliography", "cite"] {
+        assert_eq!(scope.get(name).is_some(), cfg!(feature = "full"), "{name}");
+    }
 }

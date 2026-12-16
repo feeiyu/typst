@@ -1,26 +1,34 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 use comemo::Track;
 use ecow::{EcoVec, eco_format};
 use smallvec::smallvec;
 use typst_library::diag::{At, SourceResult, bail};
 use typst_library::foundations::{
-    Content, Context, NativeElement, NativeRuleMap, Packed, Resolve, ShowFn, Smart,
-    StyleChain, Synthesize, Target, dict,
+    Content, Context, NativeElement, NativeRuleMap, Resolve, ShowFn, Smart, StyleChain,
+    Target, dict,
 };
+#[cfg(feature = "full")]
+use typst_library::foundations::{Packed, Synthesize};
 use typst_library::introspection::{Counter, Locator, LocatorLink};
 use typst_library::layout::{
     Abs, AlignElem, Alignment, Axes, BlockBody, BlockElem, ColumnsElem, Em,
-    FixedAlignment, GridCell, GridChild, GridElem, GridItem, HAlignment, HElem, HideElem,
-    InlineElem, LayoutElem, Length, MoveElem, OuterVAlignment, PadElem, PageElem,
-    PlaceElem, PlacementScope, Region, Rel, RepeatElem, RotateElem, ScaleElem, Sides,
-    Size, Sizing, SkewElem, Spacing, StackChild, StackElem, TrackSizings, VElem,
+    FixedAlignment, GridCell, GridElem, HAlignment, HElem, HideElem, InlineElem,
+    LayoutElem, Length, MoveElem, OuterVAlignment, PadElem, PageElem, PlaceElem,
+    PlacementScope, Region, Rel, RepeatElem, RotateElem, ScaleElem, Sides, Size,
+    SkewElem, Spacing, StackChild, StackElem, VElem,
 };
+#[cfg(feature = "full")]
+use typst_library::layout::{GridChild, GridItem, Sizing, TrackSizings};
 use typst_library::math::EquationElem;
 use typst_library::model::{
-    Attribution, BibliographyElem, CiteElem, CiteGroup, CslIndentElem, CslLightElem,
-    Destination, DirectLinkElem, DividerElem, EmphElem, EnumElem, FigureCaption,
-    FigureElem, FootnoteElem, FootnoteEntry, HeadingElem, LinkElem, LinkMarker, ListElem,
-    OutlineElem, OutlineEntry, ParElem, ParbreakElem, QuoteElem, RefElem, StrongElem,
-    TableCell, TableElem, TermsElem, TitleElem, Works,
+    Attribution, Destination, DirectLinkElem, DividerElem, EmphElem, EnumElem,
+    FigureCaption, FigureElem, FootnoteElem, FootnoteEntry, HeadingElem, LinkElem,
+    LinkMarker, ListElem, OutlineElem, OutlineEntry, ParElem, ParbreakElem, QuoteElem,
+    RefElem, StrongElem, TableCell, TableElem, TermsElem, TitleElem,
+};
+#[cfg(feature = "full")]
+use typst_library::model::{
+    BibliographyElem, CiteElem, CiteGroup, CslIndentElem, CslLightElem, Works,
 };
 use typst_library::pdf::{ArtifactElem, ArtifactKind, AttachElem, PdfMarkerTag};
 use typst_library::text::{
@@ -59,9 +67,13 @@ pub fn register(rules: &mut NativeRuleMap) {
     rules.register(Paged, OUTLINE_RULE);
     rules.register(Paged, OUTLINE_ENTRY_RULE);
     rules.register(Paged, REF_RULE);
+    #[cfg(feature = "full")]
     rules.register(Paged, CITE_GROUP_RULE);
+    #[cfg(feature = "full")]
     rules.register(Paged, BIBLIOGRAPHY_RULE);
+    #[cfg(feature = "full")]
     rules.register(Paged, CSL_LIGHT_RULE);
+    #[cfg(feature = "full")]
     rules.register(Paged, CSL_INDENT_RULE);
     rules.register(Paged, TABLE_RULE);
     rules.register(Paged, TABLE_CELL_RULE);
@@ -376,7 +388,14 @@ const QUOTE_RULE: ShowFn<QuoteElem> = |elem, _, styles| {
         realized = PadElem::new(realized).pack();
     } else if let Some(Attribution::Label(label)) = attribution {
         realized += SpaceElem::shared().clone();
-        realized += CiteElem::new(*label).pack().spanned(span);
+        #[cfg(feature = "full")]
+        {
+            realized += CiteElem::new(*label).pack().spanned(span);
+        }
+        #[cfg(not(feature = "full"))]
+        {
+            realized += TextElem::packed(label.resolve().as_str()).spanned(span);
+        }
     }
 
     Ok(realized)
@@ -447,8 +466,10 @@ const OUTLINE_ENTRY_RULE: ShowFn<OutlineEntry> = |elem, engine, styles| {
 
 const REF_RULE: ShowFn<RefElem> = |elem, engine, styles| elem.realize(engine, styles);
 
+#[cfg(feature = "full")]
 const CITE_GROUP_RULE: ShowFn<CiteGroup> = |elem, engine, _| elem.realize(engine);
 
+#[cfg(feature = "full")]
 const BIBLIOGRAPHY_RULE: ShowFn<BibliographyElem> = |elem, engine, styles| {
     const COLUMN_GUTTER: Em = Em::new(0.65);
     const INDENT: Em = Em::new(1.5);
@@ -517,9 +538,11 @@ const BIBLIOGRAPHY_RULE: ShowFn<BibliographyElem> = |elem, engine, styles| {
     Ok(Content::sequence(seq))
 };
 
+#[cfg(feature = "full")]
 const CSL_LIGHT_RULE: ShowFn<CslLightElem> =
     |elem, _, _| Ok(elem.body.clone().set(TextElem::delta, WeightDelta(-100)));
 
+#[cfg(feature = "full")]
 const CSL_INDENT_RULE: ShowFn<CslIndentElem> =
     |elem, _, _| Ok(PadElem::new(elem.body.clone()).pack());
 

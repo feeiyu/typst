@@ -1,17 +1,21 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, OnceLock};
 
 use ecow::eco_format;
 use image::{DynamicImage, EncodableLayout, GenericImageView, Rgba};
 use krilla::image::{BitsPerComponent, CustomImage, ImageColorspace};
+#[cfg(feature = "full")]
 use krilla::pdf::PdfDocument;
 use krilla::surface::Surface;
 use krilla_svg::{SurfaceExt, SvgSettings};
 use typst_library::diag::{At, SourceResult};
 use typst_library::foundations::Smart;
 use typst_library::layout::{Abs, Angle, Ratio, Size, Transform};
+#[cfg(feature = "full")]
+use typst_library::visualize::PdfImage;
 use typst_library::visualize::{
-    ExchangeFormat, Image, ImageKind, ImageScaling, PdfImage, RasterFormat, RasterImage,
+    ExchangeFormat, Image, ImageKind, ImageScaling, RasterFormat, RasterImage,
 };
 use typst_syntax::Span;
 use typst_utils::defer;
@@ -70,11 +74,19 @@ pub(crate) fn handle_image(
                 );
             }
         }
+        #[cfg(feature = "full")]
         ImageKind::Pdf(pdf) => {
             if let Some(size) = size.to_krilla() {
                 surface.draw_pdf_page(&convert_pdf(pdf), size, pdf.page_index());
             }
         }
+        // Another dependency can enable typst-library's PDF input independently.
+        #[cfg(not(feature = "full"))]
+        #[allow(unreachable_patterns)]
+        _ => typst_library::diag::bail!(
+            span,
+            "embedding PDF pages is disabled in this build"
+        ),
     }
 
     Ok(())
@@ -210,6 +222,7 @@ fn convert_raster(
     }
 }
 
+#[cfg(feature = "full")]
 #[comemo::memoize]
 fn convert_pdf(pdf: &PdfImage) -> PdfDocument {
     PdfDocument::new(pdf.document().pdf().clone())

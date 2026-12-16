@@ -1,7 +1,10 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 //! Structuring elements that define the document model.
 
 mod asset;
+#[cfg(feature = "full")]
 mod bibliography;
+#[cfg(feature = "full")]
 mod cite;
 mod divider;
 mod document;
@@ -25,7 +28,9 @@ mod terms;
 mod title;
 
 pub use self::asset::*;
+#[cfg(feature = "full")]
 pub use self::bibliography::*;
+#[cfg(feature = "full")]
 pub use self::cite::*;
 pub use self::divider::*;
 pub use self::document::*;
@@ -72,7 +77,9 @@ pub fn define(global: &mut Scope, features: &Features) {
     global.define_elem::<FootnoteElem>();
     global.define_elem::<OutlineElem>();
     global.define_elem::<RefElem>();
+    #[cfg(feature = "full")]
     global.define_elem::<CiteElem>();
+    #[cfg(feature = "full")]
     global.define_elem::<BibliographyElem>();
     global.define_elem::<TableElem>();
     global.define_func::<numbering>();

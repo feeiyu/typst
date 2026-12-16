@@ -1,11 +1,14 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 use typst_syntax::Span;
 
+#[cfg(feature = "full")]
+use crate::foundations::NativeElement;
 use crate::foundations::{
-    Content, Depth, Label, NativeElement, Packed, ShowSet, Smart, StyleChain, Styles,
-    cast, elem,
+    Content, Depth, Label, Packed, ShowSet, Smart, StyleChain, Styles, cast, elem,
 };
 use crate::introspection::{Locatable, Tagged};
 use crate::layout::{BlockElem, Em, PadElem};
+#[cfg(feature = "full")]
 use crate::model::{CitationForm, CiteElem};
 use crate::text::{SmartQuotes, SpaceElem, TextElem};
 
@@ -169,6 +172,11 @@ impl Attribution {
             SpaceElem::shared().clone(),
             match self {
                 Attribution::Content(content) => content.clone(),
+                #[cfg(not(feature = "full"))]
+                Attribution::Label(label) => {
+                    TextElem::packed(label.resolve().as_str()).spanned(span)
+                }
+                #[cfg(feature = "full")]
                 Attribution::Label(label) => CiteElem::new(*label)
                     .with_form(Some(CitationForm::Prose))
                     .pack()

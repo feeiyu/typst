@@ -1,3 +1,4 @@
+# Modified for Note: support a reduced paged PDF build without default features.
 [package]
 name = "typst-pdf"
 description = "PDF exporter for Typst."
@@ -34,6 +35,10 @@ krilla-svg = { workspace = true }
 rustc-hash = { workspace = true }
 serde = { workspace = true }
 smallvec = { workspace = true }
+
+[features]
+default = ["full"]
+full = ["krilla/pdf", "typst-layout/full"]
 
 [lints]
 workspace = true

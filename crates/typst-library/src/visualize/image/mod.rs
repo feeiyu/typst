@@ -1,9 +1,12 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 //! Image handling.
 
+#[cfg(feature = "full")]
 mod pdf;
 mod raster;
 mod svg;
 
+#[cfg(feature = "full")]
 pub use self::pdf::PdfImage;
 pub use self::raster::{
     ExchangeFormat, PixelEncoding, PixelFormat, RasterFormat, RasterImage,
@@ -14,12 +17,17 @@ use std::fmt::{self, Debug, Formatter};
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 
-use ecow::{EcoString, eco_format};
+use ecow::EcoString;
+#[cfg(feature = "full")]
+use ecow::eco_format;
+#[cfg(feature = "full")]
 use hayro_syntax::LoadPdfError;
 use typst_syntax::{Spanned, VirtualPath};
 use typst_utils::{LazyHash, NonZeroExt};
 
-use crate::diag::{At, LoadError, LoadedWithin, SourceResult, StrResult, bail, warning};
+#[cfg(feature = "full")]
+use crate::diag::LoadError;
+use crate::diag::{At, LoadedWithin, SourceResult, StrResult, bail, warning};
 use crate::engine::Engine;
 use crate::foundations::{
     Bytes, Cast, Derived, Packed, Smart, StyleChain, Synthesize, cast, elem,
@@ -29,6 +37,7 @@ use crate::layout::{Length, Rel, Sizing};
 use crate::loading::{DataSource, Load, Loaded};
 use crate::model::Figurable;
 use crate::text::{LocalName, Locale, families};
+#[cfg(feature = "full")]
 use crate::visualize::image::pdf::PdfDocument;
 
 /// A raster or vector graphic.
@@ -259,6 +268,11 @@ impl Packed<ImageElem> {
                     .within(loaded)?,
                 )
             }
+            #[cfg(not(feature = "full"))]
+            ImageFormat::Vector(VectorFormat::Pdf) => {
+                bail!(span, "embedding PDF pages is disabled in this build")
+            }
+            #[cfg(feature = "full")]
             ImageFormat::Vector(VectorFormat::Pdf) => {
                 let document = match PdfDocument::new(loaded.data.clone()) {
                     Ok(doc) => doc,
@@ -438,6 +452,7 @@ impl Image {
         match &self.0.kind {
             ImageKind::Raster(raster) => raster.format().into(),
             ImageKind::Svg(_) => VectorFormat::Svg.into(),
+            #[cfg(feature = "full")]
             ImageKind::Pdf(_) => VectorFormat::Pdf.into(),
         }
     }
@@ -447,6 +462,7 @@ impl Image {
         match &self.0.kind {
             ImageKind::Raster(raster) => raster.width() as f64,
             ImageKind::Svg(svg) => svg.width(),
+            #[cfg(feature = "full")]
             ImageKind::Pdf(pdf) => pdf.width() as f64,
         }
     }
@@ -456,6 +472,7 @@ impl Image {
         match &self.0.kind {
             ImageKind::Raster(raster) => raster.height() as f64,
             ImageKind::Svg(svg) => svg.height(),
+            #[cfg(feature = "full")]
             ImageKind::Pdf(pdf) => pdf.height() as f64,
         }
     }
@@ -465,6 +482,7 @@ impl Image {
         match &self.0.kind {
             ImageKind::Raster(raster) => raster.dpi(),
             ImageKind::Svg(_) => Some(Image::USVG_DEFAULT_DPI),
+            #[cfg(feature = "full")]
             ImageKind::Pdf(_) => Some(Image::DEFAULT_DPI),
         }
     }
@@ -505,6 +523,7 @@ pub enum ImageKind {
     /// An SVG image.
     Svg(SvgImage),
     /// A PDF image.
+    #[cfg(feature = "full")]
     Pdf(PdfImage),
 }
 

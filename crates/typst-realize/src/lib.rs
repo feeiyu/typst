@@ -1,3 +1,4 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 //! Typst's realization subsystem.
 //!
 //! *Realization* is the process of recursively applying styling and, in
@@ -13,6 +14,7 @@ use bumpalo::Bump;
 use bumpalo::collections::{CollectIn, String as BumpString, Vec as BumpVec};
 use comemo::Track;
 use ecow::EcoString;
+#[cfg(feature = "full")]
 use typst_html::HtmlElem;
 use typst_library::diag::{At, SourceResult, bail, warning};
 use typst_library::engine::Engine;
@@ -28,9 +30,11 @@ use typst_library::layout::{
     AlignElem, BoxElem, HElem, InlineElem, PageElem, PagebreakElem, VElem,
 };
 use typst_library::math::{EquationElem, Mathy};
+#[cfg(feature = "full")]
+use typst_library::model::{CiteElem, CiteGroup};
 use typst_library::model::{
-    CiteElem, CiteGroup, DocumentElem, EnumElem, ListElem, ListItemLike, ListLike,
-    ParElem, ParbreakElem, TermsElem,
+    DocumentElem, EnumElem, ListElem, ListItemLike, ListLike, ParElem, ParbreakElem,
+    TermsElem,
 };
 use typst_library::routines::{Arenas, FragmentKind, Pair, RealizationKind};
 use typst_library::text::{LinebreakElem, SmartQuoteElem, SpaceElem, TextElem};
@@ -1008,13 +1012,34 @@ const MAX_GROUP_NESTING: usize = 3;
 static BUNDLE_RULES: &[&GroupingRule] = &[];
 
 /// Grouping rules used in normal realization.
-static FLOW_RULES: &[&GroupingRule] = &[&TEXTUAL, &PAR, &CITES, &LIST, &ENUM, &TERMS];
+static FLOW_RULES: &[&GroupingRule] = &[
+    &TEXTUAL,
+    &PAR,
+    #[cfg(feature = "full")]
+    &CITES,
+    &LIST,
+    &ENUM,
+    &TERMS,
+];
 
 /// Grouping rules used in paragraph realization.
-static PAR_RULES: &[&GroupingRule] = &[&TEXTUAL, &CITES, &LIST, &ENUM, &TERMS];
+static PAR_RULES: &[&GroupingRule] = &[
+    &TEXTUAL,
+    #[cfg(feature = "full")]
+    &CITES,
+    &LIST,
+    &ENUM,
+    &TERMS,
+];
 
 /// Grouping rules used in math realization.
-static MATH_RULES: &[&GroupingRule] = &[&CITES, &LIST, &ENUM, &TERMS];
+static MATH_RULES: &[&GroupingRule] = &[
+    #[cfg(feature = "full")]
+    &CITES,
+    &LIST,
+    &ENUM,
+    &TERMS,
+];
 
 /// Groups adjacent textual elements for text show rule application.
 static TEXTUAL: GroupingRule = GroupingRule {
@@ -1058,13 +1083,15 @@ static PAR: GroupingRule = GroupingRule {
             GroupingEffect::Trigger
         } else if elem == SpaceElem::ELEM {
             GroupingEffect::Inner
-        } else if let Some(elem) = content.to_packed::<HtmlElem>() {
-            if typst_html::tag::should_group_into_pars(elem.tag) {
-                GroupingEffect::Trigger
-            } else {
-                GroupingEffect::Neutral
-            }
         } else {
+            #[cfg(feature = "full")]
+            if let Some(elem) = content.to_packed::<HtmlElem>() {
+                return if typst_html::tag::should_group_into_pars(elem.tag) {
+                    GroupingEffect::Trigger
+                } else {
+                    GroupingEffect::Neutral
+                };
+            }
             GroupingEffect::Interrupt
         }
     },
@@ -1073,6 +1100,7 @@ static PAR: GroupingRule = GroupingRule {
 };
 
 /// Collects `CiteElem`s into `CiteGroup`s.
+#[cfg(feature = "full")]
 static CITES: GroupingRule = GroupingRule {
     priority: 2,
     tags: false,
@@ -1205,6 +1233,7 @@ fn finish_par(mut grouped: Grouped) -> SourceResult<()> {
 }
 
 /// Builds the `CiteGroup` from `CiteElem`s.
+#[cfg(feature = "full")]
 fn finish_cites(grouped: Grouped) -> SourceResult<()> {
     // Collect the children.
     let elems = grouped.get();

@@ -1,10 +1,11 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 use comemo::Track;
 use ecow::eco_format;
 
-use crate::diag::{At, Hint, SourceResult, bail};
+use crate::diag::{At, Hint, SourceResult};
 use crate::engine::Engine;
 use crate::foundations::{
-    Cast, Content, Context, Func, IntoValue, Label, NativeElement, Packed, Repr, Smart,
+    Cast, Content, Context, Func, IntoValue, Label, NativeElement, Packed, Smart,
     StyleChain, Synthesize, cast, elem,
 };
 use crate::introspection::{
@@ -12,10 +13,20 @@ use crate::introspection::{
     PageSupplementIntrospection, QueryLabelIntrospection, Tagged,
 };
 use crate::math::EquationElem;
-use crate::model::{
-    BibliographyElem, CiteElem, DirectLinkElem, Figurable, FootnoteElem, Numbering,
-};
+use crate::model::{DirectLinkElem, Figurable, FootnoteElem, Numbering};
 use crate::text::TextElem;
+#[cfg(feature = "full")]
+use crate::{
+    diag::bail,
+    foundations::Repr,
+    model::{BibliographyElem, CiteElem},
+};
+
+// Keep the synthesized field available to show rules even without citations.
+#[cfg(feature = "full")]
+type Citation = Packed<CiteElem>;
+#[cfg(not(feature = "full"))]
+type Citation = Content;
 
 /// A reference to a label or bibliography.
 ///
@@ -191,7 +202,7 @@ pub struct RefElem {
 
     /// A synthesized citation.
     #[synthesized]
-    pub citation: Option<Packed<CiteElem>>,
+    pub citation: Option<Citation>,
 
     /// The referenced element.
     #[synthesized]
@@ -202,21 +213,23 @@ impl Synthesize for Packed<RefElem> {
     fn synthesize(
         &mut self,
         engine: &mut Engine,
-        styles: StyleChain,
+        _styles: StyleChain,
     ) -> SourceResult<()> {
         let span = self.span();
-        let citation = to_citation(self, engine, styles)?;
-
+        #[cfg(feature = "full")]
+        let citation = Some(to_citation(self, engine, _styles)?);
+        #[cfg(not(feature = "full"))]
+        let citation = None;
         let elem = self.as_mut();
-        elem.citation = Some(Some(citation));
+        elem.citation = Some(citation);
         elem.element = Some(None);
 
-        if !BibliographyElem::has(engine, elem.target, span)
-            && let Ok(found) =
-                engine.introspect(QueryLabelIntrospection(elem.target, span))
-        {
-            elem.element = Some(Some(found));
+        #[cfg(feature = "full")]
+        if BibliographyElem::has(engine, elem.target, span) {
             return Ok(());
+        }
+        if let Ok(found) = engine.introspect(QueryLabelIntrospection(elem.target, span)) {
+            elem.element = Some(Some(found));
         }
 
         Ok(())
@@ -260,6 +273,7 @@ impl Packed<RefElem> {
         }
         // RefForm::Normal
 
+        #[cfg(feature = "full")]
         if BibliographyElem::has(engine, self.target, span) {
             if let Ok(elem) = elem {
                 bail!(
@@ -361,6 +375,7 @@ fn realize_reference(
 }
 
 /// Turn a reference into a citation.
+#[cfg(feature = "full")]
 fn to_citation(
     reference: &Packed<RefElem>,
     engine: &mut Engine,

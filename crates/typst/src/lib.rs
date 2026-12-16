@@ -1,3 +1,4 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 //! The compiler for the _Typst_ markup language.
 //!
 //! # Steps
@@ -104,6 +105,9 @@ fn compile_impl<T: Output>(
     let library = world.library();
     match T::target() {
         Target::Paged => {}
+        #[cfg(not(feature = "full"))]
+        Target::Html => bail!(Span::detached(), "HTML output is disabled in this build"),
+        #[cfg(feature = "full")]
         Target::Html => warn_or_error_for_html(&library.features, sink)?,
         Target::Bundle => warn_or_error_for_bundle(&library.features, sink)?,
     }
@@ -244,6 +248,7 @@ fn hint_invalid_main_file(
 }
 
 /// HTML export will warn or error depending on whether the feature flag is enabled.
+#[cfg(feature = "full")]
 fn warn_or_error_for_html(features: &Features, sink: &mut Sink) -> SourceResult<()> {
     const ISSUE: &str = "https://github.com/typst/typst/issues/5512";
     if features.is_enabled(Feature::Html) {
@@ -312,6 +317,7 @@ static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     rules: || {
         let mut rules = NativeRuleMap::new();
         typst_layout::register(&mut rules);
+        #[cfg(feature = "full")]
         typst_html::register(&mut rules);
         rules
     },
@@ -319,7 +325,17 @@ static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     eval_closure: typst_eval::eval_closure,
     realize: typst_realize::realize,
     layout_frame: typst_layout::layout_frame,
+    #[cfg(feature = "full")]
     html_module: typst_html::module,
+    #[cfg(feature = "full")]
     html_mathml_body: typst_html::html_mathml_body,
+    #[cfg(feature = "full")]
     html_span_filled: typst_html::html_span_filled,
+    // The paged compiler never constructs HTML nodes.
+    #[cfg(not(feature = "full"))]
+    html_module: || foundations::Module::new("html", foundations::Scope::new()),
+    #[cfg(not(feature = "full"))]
+    html_mathml_body: |_, _| None,
+    #[cfg(not(feature = "full"))]
+    html_span_filled: |content, _| content,
 });

@@ -1,3 +1,4 @@
+# Modified for Note: support a reduced paged PDF build without default features.
 [package]
 name = "typst-html"
 description = "Typst's HTML exporter."
@@ -14,7 +15,7 @@ readme = { workspace = true }
 
 [dependencies]
 typst-assets = { workspace = true }
-typst-library = { workspace = true }
+typst-library = { workspace = true, features = ["full"] }
 typst-macros = { workspace = true }
 typst-syntax = { workspace = true }
 typst-timing = { workspace = true }

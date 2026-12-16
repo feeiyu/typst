@@ -1,3 +1,4 @@
+# Modified for Note: support a reduced paged PDF build without default features.
 [package]
 name = "typst-render"
 description = "Raster image exporter for Typst."
@@ -14,7 +15,7 @@ readme = { workspace = true }
 
 [dependencies]
 typst-assets = { workspace = true }
-typst-layout = { workspace = true }
+typst-layout = { workspace = true, features = ["full"] }
 typst-library = { workspace = true }
 typst-macros = { workspace = true }
 typst-timing = { workspace = true }

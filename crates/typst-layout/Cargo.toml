@@ -1,3 +1,4 @@
+# Modified for Note: support a reduced paged PDF build without default features.
 [package]
 name = "typst-layout"
 description = "Typst's layout engine."
@@ -41,6 +42,10 @@ unicode-bidi = { workspace = true }
 unicode-math-class = { workspace = true }
 unicode-script = { workspace = true }
 unicode-segmentation = { workspace = true }
+
+[features]
+default = ["full"]
+full = ["hypher/full", "typst-library/full"]
 
 [lints]
 workspace = true

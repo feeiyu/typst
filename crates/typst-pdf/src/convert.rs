@@ -1,3 +1,4 @@
+// Modified for Note: support a reduced paged PDF build without default features.
 use comemo::Tracked;
 use ecow::{EcoString, EcoVec, eco_format};
 use indexmap::IndexMap;
@@ -10,6 +11,7 @@ use krilla::embed::EmbedError;
 use krilla::error::{KrillaError, LimitError};
 use krilla::geom::{PathBuilder, Rect};
 use krilla::page::{PageLabel, PageSettings};
+#[cfg(feature = "full")]
 use krilla::pdf::PdfError;
 use krilla::surface::Surface;
 use krilla::tagging::ArtifactType;
@@ -468,6 +470,7 @@ fn finish(
                     hint: "convert the image to 8 bit instead";
                 )
             }
+            #[cfg(feature = "full")]
             KrillaError::Pdf(_, e, loc) => {
                 let span = to_span(loc);
                 match e {
@@ -528,6 +531,10 @@ fn finish(
                 "a PDF floating point number is larger than the allowed limit";
                 hint: "set the PDF version to PDF 1.5 or later";
             ),
+            // krilla/pdf may be enabled by a different consumer.
+            #[cfg(not(feature = "full"))]
+            #[allow(unreachable_patterns)]
+            other => bail!(Span::detached(), "{other}"),
         },
     }
 }

@@ -1,3 +1,4 @@
+# Modified for Note: support a reduced paged PDF build without default features.
 [package]
 name = "typst-realize"
 description = "Typst's realization subsystem."
@@ -13,7 +14,7 @@ keywords = { workspace = true }
 readme = { workspace = true }
 
 [dependencies]
-typst-html = { workspace = true }
+typst-html = { workspace = true, optional = true }
 typst-library = { workspace = true }
 typst-macros = { workspace = true }
 typst-syntax = { workspace = true }
@@ -24,6 +25,10 @@ bumpalo = { workspace = true }
 comemo = { workspace = true }
 ecow = { workspace = true }
 regex = { workspace = true }
+
+[features]
+default = ["full"]
+full = ["dep:typst-html", "typst-library/full"]
 
 [lints]
 workspace = true
